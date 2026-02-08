@@ -1,0 +1,315 @@
+<Window x:Class="CoinTest.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:converters="clr-namespace:CoinTest.Converters"
+        mc:Ignorable="d"
+        Title="CoinTest - 비트코인 자동매매 봇 (SLM)"
+        Height="800" Width="1200"
+        MinHeight="600" MinWidth="900"
+        Background="#1E1E2E"
+        WindowStartupLocation="CenterScreen"
+        Closing="Window_Closing">
+
+    <Window.Resources>
+        <converters:SignalToColorConverter x:Key="SignalToColor"/>
+        <converters:ChangeRateToColorConverter x:Key="ChangeRateToColor"/>
+        <converters:BoolToConnectionTextConverter x:Key="BoolToConnectionText"/>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+
+        <Style x:Key="HeaderText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#89B4FA"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style x:Key="ValueText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#CDD6F4"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="LabelText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#A6ADC8"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Background" Value="#45475A"/>
+            <Setter Property="Foreground" Value="#CDD6F4"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style x:Key="DarkTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="#1E1E2E"/>
+            <Setter Property="Foreground" Value="#CDD6F4"/>
+            <Setter Property="BorderBrush" Value="#45475A"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="CaretBrush" Value="#CDD6F4"/>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="8">
+        <!-- Top Bar -->
+        <Border DockPanel.Dock="Top" Background="#313244" CornerRadius="8" Padding="16,10" Margin="0,0,0,4">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="설정" Style="{StaticResource ActionButton}"
+                        Command="{Binding ToggleSettingsCommand}" Padding="12,6"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,12,0" VerticalAlignment="Center">
+                    <Ellipse Width="8" Height="8" Margin="0,0,6,0">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="#F38BA8"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsWebSocketConnected}" Value="True">
+                                        <Setter Property="Fill" Value="#A6E3A1"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding IsWebSocketConnected, Converter={StaticResource BoolToConnectionText}}"
+                               Style="{StaticResource LabelText}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="CoinTest" FontSize="18" FontWeight="Bold" Foreground="#89B4FA" VerticalAlignment="Center"/>
+                    <TextBlock Text=" - BTC 자동매매 봇" FontSize="14" Foreground="#A6ADC8" VerticalAlignment="Center" Margin="4,0,0,2"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Settings Panel (Bottom, collapsible) -->
+        <Border DockPanel.Dock="Bottom" Background="#313244" CornerRadius="8" Padding="12" Margin="0,4,0,0"
+                Visibility="{Binding IsSettingsVisible, Converter={StaticResource BoolVis}}">
+            <StackPanel>
+                <TextBlock Text="설정" Style="{StaticResource HeaderText}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Upbit API" Style="{StaticResource LabelText}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBlock Text="액세스 키" Style="{StaticResource LabelText}"/>
+                        <TextBox Text="{Binding AccessKey, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource DarkTextBox}" Margin="0,2,0,6"/>
+                        <TextBlock Text="시크릿 키" Style="{StaticResource LabelText}"/>
+                        <PasswordBox x:Name="SecretKeyBox" Background="#1E1E2E" Foreground="#CDD6F4"
+                                     BorderBrush="#45475A" BorderThickness="1" Padding="6,4"
+                                     PasswordChanged="SecretKeyBox_PasswordChanged"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Ollama / SLM" Style="{StaticResource LabelText}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBlock Text="엔드포인트" Style="{StaticResource LabelText}"/>
+                        <TextBox Text="{Binding OllamaEndpoint, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource DarkTextBox}" Margin="0,2,0,6"/>
+                        <TextBlock Text="모델" Style="{StaticResource LabelText}"/>
+                        <TextBox Text="{Binding OllamaModel, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource DarkTextBox}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="거래 설정" Style="{StaticResource LabelText}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBlock Text="마켓" Style="{StaticResource LabelText}"/>
+                        <TextBox Text="{Binding TradingMarket, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource DarkTextBox}" Margin="0,2,0,6"/>
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Text="금액 (KRW)" Style="{StaticResource LabelText}"/>
+                                <TextBox Text="{Binding TradeAmount, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource DarkTextBox}" Width="100" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="분석 주기 (초)" Style="{StaticResource LabelText}"/>
+                                <TextBox Text="{Binding AnalysisInterval, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource DarkTextBox}" Width="80" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <CheckBox Content=" 자동 거래" IsChecked="{Binding AutoTradeEnabled}" Foreground="#CDD6F4" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Main Content -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Panel -->
+            <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                <!-- Market Price -->
+                <Border Background="#313244" CornerRadius="8" Padding="12" Margin="0,0,0,4">
+                    <StackPanel>
+                        <TextBlock Text="시장 정보" Style="{StaticResource HeaderText}"/>
+                        <TextBlock Text="{Binding Market}" Style="{StaticResource LabelText}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding CurrentPrice, StringFormat={}{0:N0} KRW}" Foreground="#CDD6F4" FontSize="26" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding ChangeRateText}" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0"
+                                   Foreground="{Binding ChangeRate, Converter={StaticResource ChangeRateToColor}}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Text="24시간 거래량: " Style="{StaticResource LabelText}"/>
+                            <TextBlock Text="{Binding Volume24h, StringFormat={}{0:N4} BTC}" Style="{StaticResource ValueText}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Signal -->
+                <Border Background="#313244" CornerRadius="8" Padding="12" Margin="0,0,0,4">
+                    <StackPanel>
+                        <TextBlock Text="SLM 신호" Style="{StaticResource HeaderText}"/>
+                        <TextBlock Text="{Binding CurrentSignal}" FontSize="30" FontWeight="Bold"
+                                   HorizontalAlignment="Center" Margin="0,4"
+                                   Foreground="{Binding CurrentSignal, Converter={StaticResource SignalToColor}}"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <TextBlock Text="신뢰도: " Style="{StaticResource LabelText}"/>
+                            <TextBlock Text="{Binding SignalConfidence, StringFormat={}{0}%}" Style="{StaticResource ValueText}" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <ProgressBar Value="{Binding SignalConfidence}" Maximum="100" Height="4" Margin="0,4"
+                                     Background="#45475A" Foreground="#89B4FA" BorderThickness="0"/>
+                        <TextBlock Text="{Binding SignalReason}" Style="{StaticResource LabelText}"
+                                   TextWrapping="Wrap" Margin="0,6,0,0" FontSize="11"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Indicators -->
+                <Border Background="#313244" CornerRadius="8" Padding="12" Margin="0,0,0,4">
+                    <StackPanel>
+                        <TextBlock Text="기술적 지표" Style="{StaticResource HeaderText}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <TextBlock Text="RSI(14): " Style="{StaticResource LabelText}" Width="65"/>
+                            <TextBlock Text="{Binding RsiValue, StringFormat={}{0:F1}}" Style="{StaticResource ValueText}" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding RsiStatus, StringFormat=  ({0})}" Style="{StaticResource LabelText}" FontSize="11"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <TextBlock Text="MACD: " Style="{StaticResource LabelText}" Width="65"/>
+                            <TextBlock Text="{Binding MacdLine, StringFormat={}{0:F2}}" Style="{StaticResource ValueText}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <TextBlock Text="시그널: " Style="{StaticResource LabelText}" Width="65"/>
+                            <TextBlock Text="{Binding SignalLine, StringFormat={}{0:F2}}" Style="{StaticResource ValueText}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <TextBlock Text="히스토: " Style="{StaticResource LabelText}" Width="65"/>
+                            <TextBlock Text="{Binding MacdHistogram, StringFormat={}{0:F2}}" Style="{StaticResource ValueText}"/>
+                            <TextBlock Text="{Binding MacdStatus, StringFormat=  ({0})}" Style="{StaticResource LabelText}" FontSize="11"/>
+                        </StackPanel>
+                        <Separator Background="#45475A" Margin="0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <TextBlock Text="MA5: " Style="{StaticResource LabelText}" Width="65"/>
+                            <TextBlock Text="{Binding Ma5, StringFormat={}{0:N0}}" Style="{StaticResource ValueText}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <TextBlock Text="MA20: " Style="{StaticResource LabelText}" Width="65"/>
+                            <TextBlock Text="{Binding Ma20, StringFormat={}{0:N0}}" Style="{StaticResource ValueText}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <TextBlock Text="MA60: " Style="{StaticResource LabelText}" Width="65"/>
+                            <TextBlock Text="{Binding Ma60, StringFormat={}{0:N0}}" Style="{StaticResource ValueText}"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding MaTrend, StringFormat=추세: {0}}" Style="{StaticResource LabelText}"
+                                   HorizontalAlignment="Right" FontSize="10" Margin="0,4,0,0"/>
+                        <Separator Background="#45475A" Margin="0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <TextBlock Text="공포/탐욕:" Style="{StaticResource LabelText}" Width="65"/>
+                            <TextBlock Text="{Binding FearGreedText}" Style="{StaticResource ValueText}" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <ProgressBar Value="{Binding FearGreedValue}" Maximum="100" Height="4" Margin="0,4,0,0"
+                                     Background="#45475A" Foreground="#F9E2AF" BorderThickness="0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Controls -->
+                <Border Background="#313244" CornerRadius="8" Padding="12" Margin="0,0,0,4">
+                    <StackPanel>
+                        <TextBlock Text="제어" Style="{StaticResource HeaderText}"/>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <Button Content="시작" Background="#40A6E3A1" Foreground="#A6E3A1" Margin="0,0,4,0"
+                                    BorderThickness="0" Padding="8,8" Command="{Binding StartTradingCommand}"
+                                    IsEnabled="{Binding IsNotRunning}"/>
+                            <Button Content="중지" Background="#40F38BA8" Foreground="#F38BA8" Margin="4,0,0,0"
+                                    BorderThickness="0" Padding="8,8" Command="{Binding StopTradingCommand}"
+                                    IsEnabled="{Binding IsRunning}"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="2" Margin="0,6,0,0">
+                            <Button Content="매수" Background="#3040916C" Foreground="#A6E3A1" Margin="0,0,4,0"
+                                    BorderThickness="0" Padding="8,6" Command="{Binding ManualBuyCommand}"
+                                    IsEnabled="{Binding IsRunning}"/>
+                            <Button Content="매도" Background="#30F38BA8" Foreground="#F38BA8" Margin="4,0,0,0"
+                                    BorderThickness="0" Padding="8,6" Command="{Binding ManualSellCommand}"
+                                    IsEnabled="{Binding IsRunning}"/>
+                        </UniformGrid>
+                        <Button Content="로그 지우기" Style="{StaticResource ActionButton}" Margin="0,6,0,0"
+                                Command="{Binding ClearLogsCommand}" HorizontalAlignment="Stretch"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Right Panel: SLM + Logs -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="4"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- SLM Reasoning -->
+                <Border Grid.Row="0" Background="#313244" CornerRadius="8" Padding="12">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="SLM 추론" Style="{StaticResource HeaderText}"/>
+                        <ListBox x:Name="SlmListBox" ItemsSource="{Binding SlmMessages}"
+                                 Background="Transparent" BorderThickness="0"
+                                 Foreground="#CDD6F4" FontFamily="Consolas" FontSize="12">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#CDD6F4" Margin="0,1"/>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+
+                <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" Background="Transparent"/>
+
+                <!-- Trade Log + System Log -->
+                <Border Grid.Row="2" Background="#313244" CornerRadius="8" Padding="12" Margin="0,4,0,0">
+                    <TabControl Background="Transparent" BorderThickness="0" Foreground="#CDD6F4">
+                        <TabItem Header="거래 내역" Foreground="#A6ADC8">
+                            <DataGrid ItemsSource="{Binding TradeLogs}" AutoGenerateColumns="False"
+                                      Background="Transparent" Foreground="#CDD6F4" BorderThickness="0"
+                                      GridLinesVisibility="None" HeadersVisibility="Column"
+                                      RowBackground="#313244" AlternatingRowBackground="#2A2A3C"
+                                      IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                                      FontFamily="Consolas" FontSize="12">
+                                <DataGrid.ColumnHeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="Background" Value="#45475A"/>
+                                        <Setter Property="Foreground" Value="#89B4FA"/>
+                                        <Setter Property="Padding" Value="8,4"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                    </Style>
+                                </DataGrid.ColumnHeaderStyle>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="시간" Binding="{Binding TimestampDisplay}" Width="120"/>
+                                    <DataGridTextColumn Header="구분" Binding="{Binding SideDisplay}" Width="60"/>
+                                    <DataGridTextColumn Header="가격" Binding="{Binding Price, StringFormat={}{0:N0}}" Width="120"/>
+                                    <DataGridTextColumn Header="금액" Binding="{Binding AmountDisplay}" Width="100"/>
+                                    <DataGridTextColumn Header="사유" Binding="{Binding SlmReason}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </TabItem>
+                        <TabItem Header="시스템 로그" Foreground="#A6ADC8">
+                            <ListBox x:Name="LogListBox" ItemsSource="{Binding LogMessages}"
+                                     Background="Transparent" BorderThickness="0"
+                                     Foreground="#BAC2DE" FontFamily="Consolas" FontSize="11">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#BAC2DE" Margin="0,1"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </TabItem>
+                    </TabControl>
+                </Border>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>
